@@ -89,10 +89,22 @@ def parse_overrides(text: str) -> Overrides:
     return ov
 
 
-# Ready-made choices for the Overrides tab. option -> {convar: value}. FOV values come from the notes in the
-# community config (r_aspectratio 1.75 = 80, 2.15 = 90, 2.49 = 100).
+FOV_MIN, FOV_MAX = 80, 120
+
+
+def fov_to_aspect(fov: int) -> str:
+    """FOV on the scale of the community config notes (r_aspectratio 1.75 = 80, 2.15 = 90, 2.49 = 100; above
+    100 it follows their "0.15 every 5" rule). It is a practical scale, not exact degrees."""
+    points = ((80, 1.75), (90, 2.15), (100, 2.49), (120, 3.09))
+    fov = min(max(fov, FOV_MIN), FOV_MAX)
+    for (a, x), (b, y) in zip(points, points[1:]):
+        if fov <= b:
+            return f"{x + (y - x) * (fov - a) / (b - a):.2f}"
+
+
+# Ready-made choices for the Overrides tab. option -> {convar: value}.
 PRESETS = {
-    "fov": {"80": {"r_aspectratio": "1.75"}, "90": {"r_aspectratio": "2.15"}, "100": {"r_aspectratio": "2.49"}},
+    "fov": {str(n): {"r_aspectratio": fov_to_aspect(n)} for n in range(FOV_MIN, FOV_MAX + 1)},
     "fps": {v: {"fps_max": v} for v in ("60", "144", "165", "240", "0")},
     "menu_fps": {v: {"panorama_max_fps": v} for v in ("30", "60", "120")},
     "bloom": {"on": {"r_post_bloom": "1", "r_effects_bloom": "1"}, "off": {"r_post_bloom": "0", "r_effects_bloom": "0"}},

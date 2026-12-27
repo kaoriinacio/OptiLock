@@ -262,6 +262,11 @@ class Presets(unittest.TestCase):
         self.assertIn("// r_farz", text)
         self.assertNotIn("fps_max 90", text)
 
+    def test_fov_scale(self):
+        for fov, aspect in ((80, "1.75"), (90, "2.15"), (100, "2.49"), (120, "3.09"), (500, "3.09")):
+            self.assertEqual(core.fov_to_aspect(fov), aspect)
+        self.assertEqual(core.read_preset(core.set_preset("", "fov", "120"), "fov"), "120")
+
     def test_empty_option_removes(self):
         text = core.set_preset("", "bloom", "off")
         self.assertEqual(core.set_preset(text, "bloom", ""), "")

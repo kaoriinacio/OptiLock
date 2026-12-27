@@ -185,8 +185,16 @@ class App(ctk.CTk):
             ctk.CTkLabel(box, text=self.t(f"pre.{key}"), font=font(12, True), text_color=TEXT) \
                 .grid(row=row, column=col * 2, sticky="w", padx=(0, 8), pady=3)
             labels = {"": self.t("pre.config"), **{o: self.preset_label(o) for o in options}}
-            menu = ctk.CTkOptionMenu(box, values=list(labels.values()), width=150, fg_color=CARD2, button_color=HOVER,
-                                     button_hover_color=BORDER, command=lambda label, k=key: self.pick_preset(k, label))
+            pick = lambda label, k=key: self.pick_preset(k, label)  # noqa: E731
+            if key == "fov":  # any number can be typed; the list only has shortcuts
+                menu = ctk.CTkComboBox(box, values=[self.t("pre.config"), "80", "90", "100", "110", "120"], width=150,
+                                       fg_color=CARD2, border_color=BORDER, button_color=HOVER,
+                                       button_hover_color=BORDER, command=pick)
+                for event in ("<Return>", "<FocusOut>"):
+                    menu.bind(event, lambda _e: self.type_fov())
+            else:
+                menu = ctk.CTkOptionMenu(box, values=list(labels.values()), width=150, fg_color=CARD2,
+                                         button_color=HOVER, button_hover_color=BORDER, command=pick)
             menu.grid(row=row, column=col * 2 + 1, sticky="w", padx=(0, 18), pady=3)
             self.preset_menus[key] = (menu, labels)
 
@@ -199,6 +207,15 @@ class App(ctk.CTk):
         self.ov.delete("1.0", "end")
         self.ov.insert("1.0", text)
 
+    def type_fov(self):
+        menu, labels = self.preset_menus["fov"]
+        typed = menu.get().strip()
+        if typed.isdigit():
+            self.pick_preset("fov", str(min(max(int(typed), core.FOV_MIN), core.FOV_MAX)))
+        elif typed == self.t("pre.config"):
+            self.pick_preset("fov", typed)
+        self.sync_presets()  # shows what was really applied (out of range is clamped, garbage is dropped)
+
     def sync_presets(self):
         text = self.ov.get("1.0", "end")
         for key, (menu, labels) in self.preset_menus.items():
@@ -206,6 +223,7 @@ class App(ctk.CTk):
             menu.set(labels.get(option, self.t("pre.custom")))
 
     def save_and_apply(self):
+        self.type_fov()  # a number typed without pressing Enter counts too
         self.save_overrides()
         self.update_now()
 
@@ -338,6 +356,8 @@ class App(ctk.CTk):
         self.sync_presets()
 
     def save_overrides(self):
+        if self.preset_menus["fov"][0].get().strip().isdigit():
+            self.type_fov()
         path = config.save_overrides(self.ov.get("1.0", "end"))
         self.log("✔ " + self.t("ov.saved", path=path) + "\n")
 
