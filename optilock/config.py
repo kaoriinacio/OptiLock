@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .core import DEFAULT_CONFIG
@@ -24,6 +24,9 @@ class Settings:
     config: str = DEFAULT_CONFIG
     gameinfo: str = ""
     backup: bool = True
+    url: str = ""                 # custom config link
+    auto: bool = False            # re-apply when the game resets the file
+    extra_paths: list = field(default_factory=list)  # mod search paths to bring back after a reset
 
 
 def load_settings() -> Settings:
@@ -33,7 +36,8 @@ def load_settings() -> Settings:
     except Exception:
         return s
     if isinstance(raw, dict):
-        for key, kind in (("lang", str), ("config", str), ("gameinfo", str), ("backup", bool)):
+        for key, kind in (("lang", str), ("config", str), ("gameinfo", str), ("backup", bool),
+                          ("url", str), ("auto", bool), ("extra_paths", list)):
             if isinstance(raw.get(key), kind):
                 setattr(s, key, raw[key])
     return s

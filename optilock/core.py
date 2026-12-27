@@ -216,6 +216,60 @@ def diff_convars(old: dict, new: dict, ignore: set) -> dict:
     return out
 
 
+# ------------------------------------------------------------------ search paths (mods)
+APPLIED_MARK = "// OptiLock: applied"  # a game update (or another program) rewriting the file removes it
+_MOUNT_RE = re.compile(r'^[ \t]*Game[ \t]+"?([^"\s{}]+)"?[ \t]*(?://.*)?$')
+
+
+def _search_paths_block(lines):
+    text = "".join(lines)
+    m = re.search(r"^[ \t]*SearchPaths\s*\{", text, re.MULTILINE)
+    if not m:
+        return -1, -1
+    start = text.count("\n", 0, m.end() - 1)
+    depth = 0
+    for i in range(start, len(lines)):
+        o, c = _braces(lines[i])
+        depth += o - c
+        if depth == 0:
+            return start, i
+    return -1, -1
+
+
+def game_paths(text: str) -> list:
+    """Paths of the active `Game` lines in SearchPaths, in order. Mod managers add theirs there."""
+    lines = text.splitlines(keepends=True)
+    a, b = _search_paths_block(lines)
+    if a < 0:
+        return []
+    return [m[1] for line in lines[a + 1:b] if (m := _MOUNT_RE.match(line.rstrip("\r\n")))]
+
+
+def add_game_paths(text: str, paths):
+    """Adds the missing `Game` paths above citadel/addons (or citadel). Returns (text, added)."""
+    present = {p.lower() for p in game_paths(text)}
+    missing = [p for p in dict.fromkeys(paths) if p.lower() not in present]
+    lines = text.splitlines(keepends=True)
+    a, b = _search_paths_block(lines)
+    if a < 0 or not missing:
+        return text, []
+    at = b
+    for anchor in ("citadel/addons", "citadel"):
+        found = next((i for i in range(a + 1, b) if (m := _MOUNT_RE.match(lines[i].rstrip("\r\n")))
+                      and m[1].lower() == anchor), None)
+        if found is not None:
+            at = found
+            break
+    eol = "\r\n" if "\r\n" in text else "\n"
+    indent = re.match(r"[ \t]*", lines[at])[0] if at < b else INDENT
+    lines[at:at] = [f'{indent}Game  "{p}"{eol}' for p in missing]
+    return "".join(lines), missing
+
+
+def is_applied(gi: Path) -> bool:
+    return APPLIED_MARK in read(gi)
+
+
 # ------------------------------------------------------------------ network
 def config_url(key: str) -> str:
     if key not in CONFIGS:
@@ -363,17 +417,27 @@ class Report:
     diff: str = ""
     written: bool = False
     backup: Path | None = None
+    kept_paths: list = field(default_factory=list)   # search paths carried over into the new file
+    extra_paths: list = field(default_factory=list)  # same, to remember for the next game update
 
 
 def run_update(gi: Path, upstream: str, ov: Overrides, *, source: str = "", dry_run=False, backup=True,
-               want_diff=False) -> Report:
+               want_diff=False, remembered_paths=()) -> Report:
     """Builds the new gameinfo.gi (config + overrides), validates it and (unless dry_run) writes it."""
     gi = Path(gi)
     current = gi.read_text(encoding="utf-8", errors="replace") if gi.is_file() else ""
     modified = apply_overrides(upstream, ov) if ov else Applied(upstream)
+    # A file we wrote is the truth about the user's mods; a reset one has lost them, so use what we remember.
+    mine = game_paths(current)
+    if APPLIED_MARK not in current:
+        mine += list(remembered_paths)
+    modified.text, kept = add_game_paths(modified.text, mine)
+    eol = "\r\n" if "\r\n" in modified.text else "\n"
+    modified.text = modified.text.rstrip("\r\n") + eol + APPLIED_MARK + eol
     check_braces(modified.text)
     ignore = set(ov.values) | ov.comments
-    rep = Report(source, str(gi), diff_convars(convars(current), convars(upstream), ignore), modified, ov)
+    rep = Report(source, str(gi), diff_convars(convars(current), convars(upstream), ignore), modified, ov,
+                 kept_paths=kept, extra_paths=kept)
     if want_diff:
         rep.diff = "".join(difflib.unified_diff(current.splitlines(keepends=True), modified.text.splitlines(keepends=True),
                                                 fromfile=str(gi), tofile=source or "new", n=3))
@@ -431,6 +495,8 @@ def render_report(rep: Report, lang: str = "en") -> str:
     if ap.not_found:
         out.append(f"  {t('r.not_found')}: " + ", ".join(ap.not_found))
 
+    if rep.kept_paths:
+        out += ["", f"── {t('r.paths')}: " + ", ".join(rep.kept_paths)]
     if rep.diff:
         out += ["", f"── {t('r.diff')}", rep.diff.rstrip("\n")]
     out.append("")

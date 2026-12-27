@@ -6,18 +6,20 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
-from . import config, core
+from . import config, core, system
 from .i18n import detect_lang, tr
 
 BG, CARD, CARD2, HOVER, BORDER = "#060a12", "#0c121d", "#111a2a", "#17233a", "#1a2538"
 TEXT, MUTED = "#e6edf7", "#7b8798"
 ACCENT, ACCENT_HI, DANGER, OK, WARN = "#19d3a2", "#4be3ba", "#ff5d6c", "#3ddc97", "#f5a524"
 ON_ACCENT = "#04130e"
+WATCH_MS = 15_000
 TAB_ON = "#14876c"
 FONT = "Segoe UI"
 
@@ -34,6 +36,9 @@ class App(ctk.CTk):
         self.lang = settings.lang if settings.lang in ("pt", "en") else detect_lang()
         self.q: queue.Queue = queue.Queue()
         self.busy = False
+        self.tray = None
+        self.watch_state = ""  # last thing reported by the watcher, so the log is not repeated every 15 s
+        self.retry_at = 0.0
         self.selected_backup: Path | None = None
         self.title("OptiLock")
         self.geometry("980x820")
@@ -44,6 +49,8 @@ class App(ctk.CTk):
             settings.gameinfo = str(found) if found else ""
         self._build()
         self.after(100, self._pump)
+        self.after(3000, self._watch)
+        self.protocol("WM_DELETE_WINDOW", self.close)
 
     def t(self, key, **kw):
         return tr(self.lang, key, **kw)
@@ -132,6 +139,22 @@ class App(ctk.CTk):
                             hover_color=ACCENT_HI, border_color=BORDER, checkmark_color=ON_ACCENT).pack(anchor="w", pady=3)
         self.go = self._button(f, self.t("btn.update"), self.update_now, primary=True, width=190)
         self.go.grid(row=5, column=1, sticky="w", padx=12, pady=(12, 4))
+        if self.s.url:
+            state = self.url.cget("state")
+            self.url.configure(state="normal")
+            self.url.insert(0, self.s.url)
+            self.url.configure(state=state)
+        self.auto = ctk.BooleanVar(value=self.s.auto)
+        self.boot = ctk.BooleanVar(value=system.autostart_enabled())
+        extra = ctk.CTkFrame(f, fg_color="transparent")
+        extra.grid(row=6, column=1, sticky="w", padx=12, pady=(10, 4))
+        boxes = [("opt.auto", self.auto, self.toggle_auto)]
+        if sys.platform == "win32":
+            boxes.append(("opt.boot", self.boot, self.toggle_boot))
+        for text, var, cmd in boxes:
+            ctk.CTkCheckBox(extra, text=self.t(text), variable=var, command=cmd, font=font(12), text_color=TEXT,
+                            fg_color=ACCENT, hover_color=ACCENT_HI, border_color=BORDER, checkmark_color=ON_ACCENT,
+                            state="disabled" if self.demo else "normal").pack(anchor="w", pady=3)
 
     def _tab_overrides(self, f):
         f.grid_columnconfigure(0, weight=1)
@@ -174,6 +197,10 @@ class App(ctk.CTk):
         self.ov.delete("1.0", "end")
         self.ov.insert("1.0", overrides.rstrip("\n") + "\n")
         config.save_settings(self.s)
+        if self.tray:  # rebuild the tray menu in the new language
+            self.tray.stop()
+            self.tray = None
+            self._start_tray()
 
     def _config_key(self):
         label = self.cfg_menu.get()
@@ -283,15 +310,23 @@ class App(ctk.CTk):
         if not dry and not messagebox.askyesno("OptiLock", self.t("confirm")):
             return
         self.s.config, self.s.backup = key, backup
+        self.s.url = self.url.get().strip() if key == "custom" else ""
         config.save_settings(self.s)
+        remembered = list(self.s.extra_paths)
         overrides = core.parse_overrides(self.ov.get("1.0", "end"))
         self.log("\n" + "─" * 60 + "\n")
 
         def job():
             text = self.fetch(url)
-            return core.run_update(gi, text, overrides, source=url, dry_run=dry, backup=backup, want_diff=want_diff)
+            if not dry and system.game_running():
+                raise core.OptiError("game_running")
+            return core.run_update(gi, text, overrides, source=url, dry_run=dry, backup=backup, want_diff=want_diff,
+                                   remembered_paths=remembered)
 
         def done(rep):
+            if rep.written:
+                self.s.extra_paths = rep.extra_paths
+                config.save_settings(self.s)
             self.log(core.render_report(rep, self.lang))
             self.fill_backups()
         self.work(job, done)
@@ -340,8 +375,124 @@ class App(ctk.CTk):
         bak = self.selected_backup
         if not messagebox.askyesno("OptiLock", self.t("bk.confirm", name=bak.name)):
             return
-        self.work(lambda: core.restore(gi, bak), lambda src: (self.log("✔ " + self.t("r.restored", src=src.name, dst=gi) + "\n"),
-                                                              self.fill_backups()))
+        def done(src):
+            self.log("✔ " + self.t("r.restored", src=src.name, dst=gi) + "\n")
+            if self.auto.get():  # otherwise the watcher would undo the restore right away
+                self.auto.set(False)
+                self.toggle_auto()
+                self.log(self.t("auto.off_restore") + "\n")
+            self.fill_backups()
+
+        def job():
+            if system.game_running():
+                raise core.OptiError("game_running")
+            return core.restore(gi, bak)
+        self.work(job, done)
+
+    # ------------------------------------------------------------------ auto re-apply and tray
+    def toggle_auto(self):
+        self.s.auto = self.auto.get()
+        self.watch_state, self.retry_at = "", 0.0
+        config.save_settings(self.s)
+        if self.s.auto:
+            self._start_tray()
+            self.log(self.t("auto.on") + "\n")
+
+    def toggle_boot(self):
+        try:
+            system.set_autostart(self.boot.get())
+        except OSError as e:
+            self.boot.set(system.autostart_enabled())
+            self.fail(e)
+
+    def _watch(self):
+        try:
+            self._check_reset()
+        finally:
+            self.after(WATCH_MS, self._watch)
+
+    def _check_reset(self):
+        if self.demo or self.busy or not self.s.auto or time.time() < self.retry_at:
+            return
+        gi = Path(self.s.gameinfo)
+        try:
+            # skip files changed seconds ago: Steam may still be writing the update
+            if not gi.is_file() or time.time() - gi.stat().st_mtime < 20 or core.is_applied(gi):
+                return
+            key = self.s.config
+            url = core.to_raw_url(self.s.url) if key == "custom" else core.config_url(key)
+        except (OSError, core.OptiError) as e:
+            self.retry_at = time.time() + 300
+            return self.fail(e)
+        overrides = core.parse_overrides(config.load_overrides())
+        backup, remembered = self.s.backup, list(self.s.extra_paths)
+
+        def job():
+            if system.game_running():
+                return None
+            text = self.fetch(url)
+            return core.run_update(gi, text, overrides, source=url, backup=backup, remembered_paths=remembered)
+
+        def done(rep):
+            if rep is None:
+                if self.watch_state != "game":
+                    self.log(self.t("auto.wait_game") + "\n")
+                self.watch_state = "game"
+                return
+            self.watch_state = ""
+            self.s.extra_paths = rep.extra_paths
+            config.save_settings(self.s)
+            self.log("\n" + self.t("auto.applied") + "\n" + core.render_report(rep, self.lang))
+            self.fill_backups()
+            if self.tray:
+                self.tray.notify(self.t("auto.applied"), "OptiLock")
+
+        self.retry_at = time.time() + 60  # also the pause after a network or write error
+        self.work(job, done)
+
+    def _start_tray(self) -> bool:
+        if self.tray:
+            return True
+        try:
+            import pystray
+            from PIL import Image, ImageDraw
+            img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+            d = ImageDraw.Draw(img)
+            d.rounded_rectangle((2, 2, 61, 61), radius=14, fill=ACCENT)
+            d.ellipse((16, 16, 47, 47), outline=ON_ACCENT, width=7)
+            # tray callbacks run on another thread: hand them to the window through the queue
+            menu = pystray.Menu(
+                pystray.MenuItem(self.t("tray.open"), lambda: self.q.put((self.show, ())), default=True),
+                pystray.MenuItem(self.t("tray.quit"), lambda: self.q.put((self.quit_app, ()))))
+            self.tray = pystray.Icon("OptiLock", img, "OptiLock", menu)
+            self.tray.run_detached()
+        except Exception as e:  # no tray on this system: the window simply stays a normal window
+            self.tray = None
+            self.fail(e)
+        return self.tray is not None
+
+    def show(self):
+        self.deiconify()
+        self.lift()
+        self.focus_force()
+
+    def start_hidden(self):
+        if self.s.auto and self._start_tray():
+            self.withdraw()
+        else:
+            self.iconify()
+
+    def close(self):
+        if self.s.auto and not self.demo and self._start_tray():
+            self.withdraw()
+        else:
+            self.quit_app()
+
+    def quit_app(self):
+        if self.tray:
+            self.tray.stop()
+            self.tray = None
+        self.destroy()
 
 
 def core_demo_overrides() -> str:

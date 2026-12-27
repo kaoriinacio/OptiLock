@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install -r requirements.txt pyinstaller
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name OptiLock --icon assets/icon.ico --collect-all customtkinter optilock.pyw
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name OptiLock --icon assets/icon.ico --collect-all customtkinter --hidden-import pystray._win32 optilock.pyw
       - name: Attach to the release
         shell: bash
         env:

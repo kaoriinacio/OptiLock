@@ -201,6 +201,56 @@ class Files(unittest.TestCase):
         self.assertIsNone(core.detect_gameinfo([Path(self.tmp.name) / "none"]))
 
 
+MODS = '''"GameInfo"
+{
+\tConVars
+\t{
+\t\tfps_max "0"
+\t}
+\tFileSystem
+\t{
+\t\tSearchPaths
+\t\t{
+\t\t\tGame  "citadel/addons"
+\t\t\tGame  "citadel"
+\t\t\tGame  "core"
+\t\t}
+\t}
+}
+'''
+
+
+class ModPaths(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.gi = Path(self.tmp.name) / "gameinfo.gi"
+        self.modded = MODS.replace('Game  "citadel/addons"', 'Game  "citadel/grimoire"\n\t\t\tGame  "citadel/addons"')
+
+    def test_keeps_mod_path_in_order(self):
+        self.gi.write_text(self.modded)
+        rep = core.run_update(self.gi, MODS, ov(""))
+        self.assertEqual(rep.kept_paths, ["citadel/grimoire"])
+        self.assertEqual(core.game_paths(self.gi.read_text()), ["citadel/grimoire", "citadel/addons", "citadel", "core"])
+        self.assertTrue(core.is_applied(self.gi))
+
+    def test_brings_back_after_reset_only(self):
+        self.gi.write_text(MODS)  # reset by the game: no mark, mod line gone
+        rep = core.run_update(self.gi, MODS, ov(""), remembered_paths=["citadel/grimoire"])
+        self.assertIn("citadel/grimoire", core.game_paths(self.gi.read_text()))
+        self.assertEqual(rep.extra_paths, ["citadel/grimoire"])
+        self.gi.write_text(self.gi.read_text().replace('\t\t\tGame  "citadel/grimoire"\n', ""))  # user removed it
+        rep = core.run_update(self.gi, MODS, ov(""), remembered_paths=["citadel/grimoire"])
+        self.assertNotIn("citadel/grimoire", self.gi.read_text())
+        self.assertEqual(rep.extra_paths, [])
+
+    def test_mark_is_not_duplicated(self):
+        self.gi.write_text(MODS)
+        core.run_update(self.gi, MODS, ov(""))
+        core.run_update(self.gi, self.gi.read_text().replace(core.APPLIED_MARK, ""), ov(""))
+        self.assertEqual(self.gi.read_text().count(core.APPLIED_MARK), 1)
+
+
 class Texts(unittest.TestCase):
     def test_same_keys(self):
         self.assertEqual(set(i18n.STR["pt"]) ^ set(i18n.STR["en"]), set())
@@ -210,7 +260,8 @@ class Texts(unittest.TestCase):
             self.assertIn(f"cfg.{k}", i18n.STR["en"])
         for lang in ("pt", "en"):
             for kind in ("network", "http", "bad_url", "not_gameinfo", "braces", "no_convars", "locked", "no_backup",
-                         "unknown_config", "gameinfo_missing"):
+                         "unknown_config", "gameinfo_missing",
+                         "game_running"):
                 self.assertNotIn("err.", OptiError(kind, "d").text(lang), kind)  # key exists and formats
 
 

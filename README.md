@@ -36,6 +36,8 @@ O **OptiLock** resolve isso: baixa a config escolhida, **reaplica os seus overri
 
 ### Recursos
 
+- **Reaplica sozinho:** opção para vigiar o `gameinfo.gi` e reaplicar a config quando o jogo resetar o arquivo (espera o Deadlock fechar). Pode iniciar com o Windows.
+- **Mantém seus mods:** preserva os caminhos extras do `SearchPaths`.
 - **Várias configs prontas:** Sqooky (recomendada), Sqooky Max FPS, Boot, Kaizuchaneru (specs mínimas), Piggy, Eskay e Clean. Ou cole o link de qualquer `gameinfo.gi` do GitHub.
 - **Editor de overrides dentro do programa:** `fps_max 144` fixa um valor; `// r_farz` força a linha comentada. Fica salvo em `%APPDATA%\OptiLock\overrides.gi`.
 - **Simulação (dry-run)** e **diferenças linha a linha** antes de gravar, mais um resumo do que mudou na config nova.
@@ -109,6 +111,8 @@ The Deadlock community maintains optimized `gameinfo.gi` files (more FPS, fewer 
 
 ### Features
 
+- **Re-applies by itself:** option to watch `gameinfo.gi` and re-apply the config when the game resets it (waits for Deadlock to close). Can start with Windows.
+- **Keeps your mods:** preserves the extra `SearchPaths` entries.
 - **Several ready configs:** Sqooky (recommended), Sqooky Max FPS, Boot, Kaizuchaneru (minimum spec), Piggy, Eskay and Clean. Or paste the link to any `gameinfo.gi` on GitHub.
 - **Overrides editor inside the app:** `fps_max 144` locks a value; `// r_farz` forces the line commented out. Saved in `%APPDATA%\OptiLock\overrides.gi`.
 - **Dry run** and **line-by-line differences** before writing, plus a summary of what changed in the new config.
@@ -178,3 +182,7 @@ The logic lives in `optilock/core.py` (no UI, standard library only) and the win
 - 🇺🇸 **Original project:** OptiLock is derived from *gameinfo-updater*, the auto updater in [Sqooky/OptimizationLock](https://github.com/Sqooky/OptimizationLock/tree/main/auto%20updater), made by **Neb** and updated by **Bonclide** (GPL-3.0 license). The overrides logic and file format come from it; this version adds a graphical interface and other features.
 
 <sub>Deadlock® is a trademark of Valve Corporation. This project is unofficial. / Deadlock® é marca da Valve Corporation. Projeto não oficial.</sub>
+
+## Licença / License
+
+[GPL-3.0](LICENSE)
