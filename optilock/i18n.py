@@ -53,8 +53,8 @@ STR = {
         "busy": "Trabalhando…", "done": "Pronto.",
         "demo": "MODO DEMO · arquivos de exemplo",
         "cfg.sqooky": "Sqooky's OptimizationLock (recomendada)", "cfg.boot": "Boot's Maximum FPS",
-        "cfg.kaiz": "Kaizuchaneru's Minimum Spec", "cfg.test": "Test_Cfg (experimental do Sqooky)",
-        "cfg.piggy": "Piggy's Config (desatualizada)", "cfg.clean": "Limpa / quase vanilla",
+        "cfg.kaiz": "Kaizuchaneru's Minimum Spec", "cfg.performance": "Sqooky's Max FPS (melhor desempenho)",
+        "cfg.piggy": "Piggy's Config", "cfg.eskay": "Eskay's Config (variação da Sqooky)", "cfg.clean": "Limpa / quase vanilla",
         "example": "# Linhas com # são ignoradas.\n\n# Fixar valores:\nfps_max 144\nr_aspectratio 2.4\n\n# Forçar comentado:\n// r_farz\n",
     },
     "en": {
@@ -102,8 +102,8 @@ STR = {
         "busy": "Working…", "done": "Done.",
         "demo": "DEMO MODE · sample files",
         "cfg.sqooky": "Sqooky's OptimizationLock (recommended)", "cfg.boot": "Boot's Maximum FPS",
-        "cfg.kaiz": "Kaizuchaneru's Minimum Spec", "cfg.test": "Test_Cfg (Sqooky experimental)",
-        "cfg.piggy": "Piggy's Config (outdated)", "cfg.clean": "Clean / near-vanilla",
+        "cfg.kaiz": "Kaizuchaneru's Minimum Spec", "cfg.performance": "Sqooky's Max FPS (best performance)",
+        "cfg.piggy": "Piggy's Config", "cfg.eskay": "Eskay's Config (Sqooky fork)", "cfg.clean": "Clean / near-vanilla",
         "example": "# Lines starting with # are ignored.\n\n# Lock values:\nfps_max 144\nr_aspectratio 2.4\n\n# Force commented out:\n// r_farz\n",
     },
 }

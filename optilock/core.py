@@ -4,8 +4,8 @@ It downloads a community gameinfo.gi, re-applies the user's overrides (locked va
 validates the result, backs up the current file and writes it.
 Baixa um gameinfo.gi da comunidade, reaplica os overrides do usuário, valida, faz backup e grava.
 
-Credits / Créditos: the idea and the override format come from the "gameinfo-updater" script (author unknown);
-the configs come from github.com/Sqooky/OptimizationLock and their respective authors. See README.
+Credits / Créditos: derived from the "gameinfo-updater" script in github.com/Sqooky/OptimizationLock
+(by Neb, updated by Bonclide); the configs come from the same repository and their respective authors. See README.
 """
 from __future__ import annotations
 
@@ -30,10 +30,11 @@ USER_AGENT = "optilock"
 # key -> path inside the repo (names shown in the UI come from i18n: cfg.<key>)
 CONFIGS = {
     "sqooky": "Sqooky's .gi/gameinfo.gi",
+    "performance": "maximumfps or minimum spec config and resources here/gameinfo.gi",
     "boot": "boot's maxium fps config/gameinfo.gi",  # sic: the folder is misspelled upstream
     "kaiz": "kaizuchanerus minimum spec/gameinfo.gi",
-    "test": "test_cfg/gameinfo.gi",
-    "piggy": "piggy's config (comparatively outdated)/gameinfo.gi",
+    "piggy": "Piggy's config/gameinfo.gi",
+    "eskay": "Eskay's config/gameinfo.gi",
     "clean": "clean gameinfo.gi/gameinfo.gi",
 }
 DEFAULT_CONFIG = "sqooky"
@@ -379,9 +380,9 @@ def run_update(gi: Path, upstream: str, ov: Overrides, *, source: str = "", dry_
     if dry_run:
         return rep
     before = gi.read_bytes() if gi.is_file() else None
-    write_atomic(gi, modified.text)
     if backup and before is not None:
-        rep.backup = make_backup(gi, before)  # copy of the file as it was before the write
+        rep.backup = make_backup(gi, before)  # saved first: a failed backup must not leave the old file lost
+    write_atomic(gi, modified.text)
     rep.written = True
     return rep
 

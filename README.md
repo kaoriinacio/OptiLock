@@ -36,7 +36,7 @@ O **OptiLock** resolve isso: baixa a config escolhida, **reaplica os seus overri
 
 ### Recursos
 
-- **Várias configs prontas:** Sqooky (recomendada), Boot (FPS máximo), Kaizuchaneru (specs mínimas), Piggy, Clean e a de testes. Ou cole o link de qualquer `gameinfo.gi` do GitHub.
+- **Várias configs prontas:** Sqooky (recomendada), Sqooky Max FPS, Boot, Kaizuchaneru (specs mínimas), Piggy, Eskay e Clean. Ou cole o link de qualquer `gameinfo.gi` do GitHub.
 - **Editor de overrides dentro do programa:** `fps_max 144` fixa um valor; `// r_farz` força a linha comentada. Fica salvo em `%APPDATA%\OptiLock\overrides.gi`.
 - **Simulação (dry-run)** e **diferenças linha a linha** antes de gravar, mais um resumo do que mudou na config nova.
 - **Backup automático** ao lado do `gameinfo.gi`, lista de backups e **restauração** do que você escolher.
@@ -109,7 +109,7 @@ The Deadlock community maintains optimized `gameinfo.gi` files (more FPS, fewer 
 
 ### Features
 
-- **Several ready configs:** Sqooky (recommended), Boot (max FPS), Kaizuchaneru (minimum spec), Piggy, Clean and the test one. Or paste the link to any `gameinfo.gi` on GitHub.
+- **Several ready configs:** Sqooky (recommended), Sqooky Max FPS, Boot, Kaizuchaneru (minimum spec), Piggy, Eskay and Clean. Or paste the link to any `gameinfo.gi` on GitHub.
 - **Overrides editor inside the app:** `fps_max 144` locks a value; `// r_farz` forces the line commented out. Saved in `%APPDATA%\OptiLock\overrides.gi`.
 - **Dry run** and **line-by-line differences** before writing, plus a summary of what changed in the new config.
 - **Automatic backup** next to `gameinfo.gi`, a backup list and **restore** of the one you pick.
@@ -172,9 +172,9 @@ The logic lives in `optilock/core.py` (no UI, standard library only) and the win
 
 # 🤝 Créditos / Credits
 
-- 🇧🇷 **Configs de otimização:** [Sqooky/OptimizationLock](https://github.com/Sqooky/OptimizationLock) e os autores de cada config (Sqooky, Boot, Kaizuchaneru, Piggy). O OptiLock **não inclui** nenhum desses arquivos: ele baixa direto do repositório deles.
-- 🇧🇷 **Ideia original:** o OptiLock nasceu de um script chamado *gameinfo-updater* (atualiza o `gameinfo.gi` e reaplica overrides), cujo autor original não foi possível identificar. O formato do arquivo de overrides vem dele. O código foi reescrito e ampliado aqui. Se você é o autor, ou sabe quem é, **abra uma issue** para que o crédito seja colocado corretamente.
-- 🇺🇸 **Optimization configs:** [Sqooky/OptimizationLock](https://github.com/Sqooky/OptimizationLock) and each config's authors (Sqooky, Boot, Kaizuchaneru, Piggy). OptiLock **does not ship** any of those files: it downloads them straight from their repository.
-- 🇺🇸 **Original idea:** OptiLock started from a script called *gameinfo-updater* (updates `gameinfo.gi` and re-applies overrides) whose original author could not be identified. The overrides file format comes from it. The code was rewritten and extended here. If you are the author, or know who is, **please open an issue** so the credit can be added properly.
+- 🇧🇷 **Configs de otimização:** [Sqooky/OptimizationLock](https://github.com/Sqooky/OptimizationLock) e os autores de cada config (Sqooky, Boot, Kaizuchaneru, Piggy, Eskay). O OptiLock **não inclui** nenhum desses arquivos: ele baixa direto do repositório deles.
+- 🇧🇷 **Projeto original:** o OptiLock é derivado do *gameinfo-updater*, o auto updater do [Sqooky/OptimizationLock](https://github.com/Sqooky/OptimizationLock/tree/main/auto%20updater), feito por **Neb** e atualizado por **Bonclide** (licença GPL-3.0). A lógica de overrides e o formato do arquivo vêm dele; aqui ganhou interface gráfica e outros recursos.
+- 🇺🇸 **Optimization configs:** [Sqooky/OptimizationLock](https://github.com/Sqooky/OptimizationLock) and each config's authors (Sqooky, Boot, Kaizuchaneru, Piggy, Eskay). OptiLock **does not ship** any of those files: it downloads them straight from their repository.
+- 🇺🇸 **Original project:** OptiLock is derived from *gameinfo-updater*, the auto updater in [Sqooky/OptimizationLock](https://github.com/Sqooky/OptimizationLock/tree/main/auto%20updater), made by **Neb** and updated by **Bonclide** (GPL-3.0 license). The overrides logic and file format come from it; this version adds a graphical interface and other features.
 
 <sub>Deadlock® is a trademark of Valve Corporation. This project is unofficial. / Deadlock® é marca da Valve Corporation. Projeto não oficial.</sub>
