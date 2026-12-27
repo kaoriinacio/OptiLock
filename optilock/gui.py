@@ -158,19 +158,56 @@ class App(ctk.CTk):
 
     def _tab_overrides(self, f):
         f.grid_columnconfigure(0, weight=1)
-        f.grid_rowconfigure(1, weight=1)
+        f.grid_rowconfigure(2, weight=1)
+        self._presets(f)
         ctk.CTkLabel(f, text=self.t("ov.help"), font=font(11, mono=True), text_color=MUTED, justify="left", anchor="w") \
-            .grid(row=0, column=0, sticky="w", pady=(4, 8))
+            .grid(row=1, column=0, sticky="w", pady=(4, 6))
         self.ov = ctk.CTkTextbox(f, fg_color=CARD2, border_width=1, border_color=BORDER, text_color=TEXT,
                                  font=font(12, mono=True), wrap="none", corner_radius=8)
-        self.ov.grid(row=1, column=0, sticky="nsew")
+        self.ov.grid(row=2, column=0, sticky="nsew")
         self.ov.insert("1.0", config.load_overrides() or (core_demo_overrides() if self.demo else self.t("example")))
         row = ctk.CTkFrame(f, fg_color="transparent")
-        row.grid(row=2, column=0, sticky="w", pady=(8, 0))
-        self._button(row, self.t("ov.save"), self.save_overrides, primary=True, width=160).pack(side="left", padx=(0, 8))
-        self._button(row, self.t("ov.example"), lambda: self.ov.insert("end", "\n" + self.t("example")), width=140) \
+        row.grid(row=3, column=0, sticky="w", pady=(8, 0))
+        self._button(row, self.t("ov.apply"), self.save_and_apply, primary=True, width=150).pack(side="left", padx=(0, 8))
+        self._button(row, self.t("ov.save"), self.save_overrides, width=140).pack(side="left", padx=(0, 8))
+        self._button(row, self.t("ov.example"), self.insert_example, width=140) \
             .pack(side="left", padx=(0, 8))
         self._button(row, self.t("ov.open"), lambda: self.open_folder(config.app_dir()), width=120).pack(side="left")
+        self.ov.bind("<KeyRelease>", lambda _e: self.sync_presets())
+        self.sync_presets()
+
+    def _presets(self, f):
+        box = ctk.CTkFrame(f, fg_color="transparent")
+        box.grid(row=0, column=0, sticky="w", pady=(4, 6))
+        self.preset_menus = {}
+        for i, (key, options) in enumerate(core.PRESETS.items()):
+            row, col = divmod(i, 3)
+            ctk.CTkLabel(box, text=self.t(f"pre.{key}"), font=font(12, True), text_color=TEXT) \
+                .grid(row=row, column=col * 2, sticky="w", padx=(0, 8), pady=3)
+            labels = {"": self.t("pre.config"), **{o: self.preset_label(o) for o in options}}
+            menu = ctk.CTkOptionMenu(box, values=list(labels.values()), width=150, fg_color=CARD2, button_color=HOVER,
+                                     button_hover_color=BORDER, command=lambda label, k=key: self.pick_preset(k, label))
+            menu.grid(row=row, column=col * 2 + 1, sticky="w", padx=(0, 18), pady=3)
+            self.preset_menus[key] = (menu, labels)
+
+    def preset_label(self, option):
+        return self.t(f"pre.{option}") if option in ("on", "off", "0") else option
+
+    def pick_preset(self, key, label):
+        option = next(o for o, text in self.preset_menus[key][1].items() if text == label)
+        text = core.set_preset(self.ov.get("1.0", "end"), key, option)
+        self.ov.delete("1.0", "end")
+        self.ov.insert("1.0", text)
+
+    def sync_presets(self):
+        text = self.ov.get("1.0", "end")
+        for key, (menu, labels) in self.preset_menus.items():
+            option = core.read_preset(text, key)
+            menu.set(labels.get(option, self.t("pre.custom")))
+
+    def save_and_apply(self):
+        self.save_overrides()
+        self.update_now()
 
     def _tab_backups(self, f):
         f.grid_columnconfigure(0, weight=1)
@@ -196,6 +233,7 @@ class App(ctk.CTk):
         self._build()
         self.ov.delete("1.0", "end")
         self.ov.insert("1.0", overrides.rstrip("\n") + "\n")
+        self.sync_presets()
         config.save_settings(self.s)
         if self.tray:  # rebuild the tray menu in the new language
             self.tray.stop()
@@ -294,6 +332,10 @@ class App(ctk.CTk):
             self.fill_backups()
         else:
             self.log("✖ " + self.t("not_detected") + "\n")
+
+    def insert_example(self):
+        self.ov.insert("end", "\n" + self.t("example"))
+        self.sync_presets()
 
     def save_overrides(self):
         path = config.save_overrides(self.ov.get("1.0", "end"))

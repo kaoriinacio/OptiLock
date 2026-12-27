@@ -39,6 +39,7 @@ O **OptiLock** resolve isso: baixa a config escolhida, **reaplica os seus overri
 - **Reaplica sozinho:** opção para vigiar o `gameinfo.gi` e reaplicar a config quando o jogo resetar o arquivo (espera o Deadlock fechar). Pode iniciar com o Windows.
 - **Mantém seus mods:** preserva os caminhos extras do `SearchPaths`.
 - **Várias configs prontas:** Sqooky (recomendada), Sqooky Max FPS, Boot, Kaizuchaneru (specs mínimas), Piggy, Eskay e Clean. Ou cole o link de qualquer `gameinfo.gi` do GitHub.
+- **Ajustes prontos:** FOV (80/90/100), limite de FPS, FPS do menu, bloom e SSAO em listas, sem digitar.
 - **Editor de overrides dentro do programa:** `fps_max 144` fixa um valor; `// r_farz` força a linha comentada. Fica salvo em `%APPDATA%\OptiLock\overrides.gi`.
 - **Simulação (dry-run)** e **diferenças linha a linha** antes de gravar, mais um resumo do que mudou na config nova.
 - **Backup automático** ao lado do `gameinfo.gi`, lista de backups e **restauração** do que você escolher.
@@ -114,6 +115,7 @@ The Deadlock community maintains optimized `gameinfo.gi` files (more FPS, fewer 
 - **Re-applies by itself:** option to watch `gameinfo.gi` and re-apply the config when the game resets it (waits for Deadlock to close). Can start with Windows.
 - **Keeps your mods:** preserves the extra `SearchPaths` entries.
 - **Several ready configs:** Sqooky (recommended), Sqooky Max FPS, Boot, Kaizuchaneru (minimum spec), Piggy, Eskay and Clean. Or paste the link to any `gameinfo.gi` on GitHub.
+- **Ready-made settings:** FOV (80/90/100), FPS limit, menu FPS, bloom and SSAO as drop-downs, no typing.
 - **Overrides editor inside the app:** `fps_max 144` locks a value; `// r_farz` forces the line commented out. Saved in `%APPDATA%\OptiLock\overrides.gi`.
 - **Dry run** and **line-by-line differences** before writing, plus a summary of what changed in the new config.
 - **Automatic backup** next to `gameinfo.gi`, a backup list and **restore** of the one you pick.

@@ -89,6 +89,40 @@ def parse_overrides(text: str) -> Overrides:
     return ov
 
 
+# Ready-made choices for the Overrides tab. option -> {convar: value}. FOV values come from the notes in the
+# community config (r_aspectratio 1.75 = 80, 2.15 = 90, 2.49 = 100).
+PRESETS = {
+    "fov": {"80": {"r_aspectratio": "1.75"}, "90": {"r_aspectratio": "2.15"}, "100": {"r_aspectratio": "2.49"}},
+    "fps": {v: {"fps_max": v} for v in ("60", "144", "165", "240", "0")},
+    "menu_fps": {v: {"panorama_max_fps": v} for v in ("30", "60", "120")},
+    "bloom": {"on": {"r_post_bloom": "1", "r_effects_bloom": "1"}, "off": {"r_post_bloom": "0", "r_effects_bloom": "0"}},
+    "ssao": {"on": {"r_ssao": "1", "r_ssao_strength": "1.2"}, "off": {"r_ssao": "0", "r_ssao_strength": "0"}},
+}
+
+
+def read_preset(text: str, key: str) -> str:
+    """The option the overrides text matches: "" (leave to the config), an option, or "custom"."""
+    ov = parse_overrides(text)
+    names = {n for values in PRESETS[key].values() for n in values}
+    if not names & (set(ov.values) | ov.comments):
+        return ""
+    for option, values in PRESETS[key].items():
+        if all(ov.values.get(n, "").strip('"') == v for n, v in values.items()):
+            return option
+    return "custom"
+
+
+def set_preset(text: str, key: str, option: str) -> str:
+    """Rewrites only the lines of this preset; "" removes them."""
+    names = {n for values in PRESETS[key].values() for n in values}
+    kept = [line for line in text.splitlines()
+            if not ((m := re.match(r"^\s*(?://\s*)?(\w+)", line)) and m[1] in names)]
+    while kept and not kept[-1].strip():
+        kept.pop()
+    kept += [f"{n} {v}" for n, v in PRESETS[key].get(option, {}).items()]
+    return "\n".join(kept) + "\n" if kept else ""
+
+
 def quote(value: str) -> str:
     return value if value.startswith('"') and value.endswith('"') and len(value) >= 2 else f'"{value}"'
 

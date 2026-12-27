@@ -251,6 +251,23 @@ class ModPaths(unittest.TestCase):
         self.assertEqual(self.gi.read_text().count(core.APPLIED_MARK), 1)
 
 
+class Presets(unittest.TestCase):
+    def test_set_and_read(self):
+        text = core.set_preset("# mine\nfps_max 90\n// r_farz\n", "fov", "100")
+        self.assertEqual(core.read_preset(text, "fov"), "100")
+        self.assertEqual(core.read_preset(text, "fps"), "custom")
+        text = core.set_preset(text, "fps", "144")
+        self.assertEqual(core.read_preset(text, "fps"), "144")
+        self.assertIn("# mine", text)
+        self.assertIn("// r_farz", text)
+        self.assertNotIn("fps_max 90", text)
+
+    def test_empty_option_removes(self):
+        text = core.set_preset("", "bloom", "off")
+        self.assertEqual(core.set_preset(text, "bloom", ""), "")
+        self.assertEqual(core.read_preset("", "bloom"), "")
+
+
 class Texts(unittest.TestCase):
     def test_same_keys(self):
         self.assertEqual(set(i18n.STR["pt"]) ^ set(i18n.STR["en"]), set())
